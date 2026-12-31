@@ -14,9 +14,9 @@ Hey, I'm Breadman, a contract developer who builds mobile apps and machine learn
 ### Projects
 
 <p align="center">
-  <a href="https://github.com/Sp1cyTortilla/Snowplow.2"><img src="assets/snowplow.svg" width="380" alt="Snowplow.2: live Michigan snowfall map where plow trucks erase the snow as they drive"></a>
+  <picture><img src="assets/ecom-storage.svg" width="380" alt="E-Com Storage: storeroom inventory for online orders, with QR labels, stock counts and a 3D room view"></picture>
   &nbsp;
-  <a href="https://github.com/Sp1cyTortilla/Pytorch02"><img src="assets/pytorch.svg" width="380" alt="Pytorch02: my PyTorch workbook on classification and regression"></a>
+  <a href="https://sprouttogether.web.app"><img src="assets/sprout-together.svg" width="380" alt="Sprout Together: a cozy garden game you grow a day at a time, with friends"></a>
 </p>
 
 ### Tools

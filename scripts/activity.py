@@ -1,4 +1,9 @@
-"""Draw my latest public GitHub activity as an animated neon monitor (SVG)."""
+"""Draw my latest GitHub activity as an animated neon monitor (SVG).
+
+Private work appears only as a date and a commit count. Repo names, commit messages
+and line counts from private repos are never drawn or printed: this repo, its images
+and its Actions logs are all public.
+"""
 import json
 import os
 import re
@@ -18,12 +23,42 @@ COLORS = {"MERGE": VIOLET, "COMMIT": CYAN, "NEW REPO": YELLOW, "RELEASE": PINK}
 FONT = "ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace"
 
 
-def get(path):
+def get(path, token=os.environ.get("GITHUB_TOKEN")):
     headers = {"Accept": "application/vnd.github+json", "User-Agent": USER}
-    if os.environ.get("GITHUB_TOKEN"):
-        headers["Authorization"] = f"Bearer {os.environ['GITHUB_TOKEN']}"
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
     with urllib.request.urlopen(urllib.request.Request(API + path, headers=headers), timeout=30) as r:
         return json.load(r)
+
+
+def collect_private(limit=4):
+    """One anonymous line per day of private work, or nothing if there is no working token."""
+    token = os.environ.get("PRIVATE_TOKEN")
+    if not token:
+        print("No private token set, showing public activity only")
+        return []
+    days = {}
+    try:
+        for repo in get("/user/repos?affiliation=owner&visibility=private&sort=pushed&per_page=10", token):
+            if not repo["private"] or repo["size"] == 0:
+                continue
+            for c in get(f"/repos/{repo['full_name']}/commits?author={USER}&per_page=100", token):
+                when = c["commit"]["committer"]["date"]
+                d = days.setdefault(when[:10], {"when": when, "count": 0, "repos": set()})
+                d["when"] = max(d["when"], when)
+                d["count"] += 1
+                d["repos"].add(repo["id"])
+    except Exception:
+        # Say nothing specific: the error text could contain a private repo's name.
+        print("Could not read private activity (token expired or missing access?)")
+        return []
+    items = []
+    for d in sorted(days.values(), key=lambda d: d["when"], reverse=True)[:limit]:
+        n, r = d["count"], len(d["repos"])
+        commits = f"{n} commit{'s' if n > 1 else ''}"
+        items.append({"when": d["when"], "kind": "COMMIT", "repo": "private work",
+                      "text": f"{commits} in {r} repos" if r > 1 else f"{commits} in 1 repo"})
+    return items
 
 
 def collect(limit=8):
@@ -55,6 +90,7 @@ def collect(limit=8):
             if rel["published_at"]:
                 items.append({"when": rel["published_at"], "kind": "RELEASE", "repo": name,
                               "text": rel["name"] or rel["tag_name"]})
+    items += collect_private()
     items.sort(key=lambda i: i["when"], reverse=True)
     items = items[:limit]
     for i in items:
